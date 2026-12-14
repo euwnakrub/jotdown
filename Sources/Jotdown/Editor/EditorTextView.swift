@@ -11,6 +11,8 @@ final class EditorTextView: NSTextView {
     /// ผู้เล่นวิดีโอที่กำลังเล่น (key = attachment ของการ์ด) — สร้างเฉพาะตอนกดเล่น
     var videoPlayers: [ObjectIdentifier: VideoPlayerView] = [:]
     var internalEdit = false
+    /// ตารางที่ระบบเพิ่งเปลี่ยน attribute ระหว่างลากเมาส์ (ลากเส้นปรับความกว้างคอลัมน์)
+    var resizedTableAt: Int?
     /// ตำแหน่งต้นกล่องโค้ดที่กำลังเลือกภาษา (จากป้ายภาษาหรือเมนูคลิกขวา)
     var languageTarget = 0
     /// ข้อความที่กำลังจะแทนที่ช่วงที่ shouldChangeText ตรวจอยู่ (ใช้ตอนลบตารางทั้งตารางแล้วพิมพ์ทับ)
@@ -246,7 +248,11 @@ final class EditorTextView: NSTextView {
         // เพิ่ม/ลบตัวขึ้นบรรทัด = บรรทัดด้านล่างเลื่อนทั้งหมด (ดู didChangeText)
         if replacementString?.contains("\n") == true || (affectedCharRange.length > 0 && NSMaxRange(affectedCharRange) <= storage.length
             && nsString.substring(with: affectedCharRange).contains("\n")) { linesShifted = true }
-        if !internalEdit, !undoing, !guardTableEdit(affectedCharRange) { return false }
+        // nil = เปลี่ยนแค่ attribute (เช่นลากเส้นปรับความกว้างคอลัมน์) ข้อความไม่เปลี่ยน — ห้ามตีความเป็นการลบตาราง
+        if replacementString == nil, affectedCharRange.location < storage.length, storage.blockKind(at: affectedCharRange.location).isTableCell {
+            resizedTableAt = affectedCharRange.location
+        }
+        if !internalEdit, !undoing, replacementString != nil, !guardTableEdit(affectedCharRange) { return false }
         if !internalEdit, !undoing, let s = replacementString, !s.isEmpty, s != "\n", storage.length > 0 {
             let pr = paragraphRange(containing: affectedCharRange.location)
             if pr.length > 0, storage.blockKind(at: pr.location) == .thematicBreak { return false }
@@ -298,6 +304,8 @@ final class EditorTextView: NSTextView {
                 }
             }
         }
-        super.mouseDown(with: event)
+        resizedTableAt = nil
+        super.mouseDown(with: event)      // กลับมาเมื่อปล่อยเมาส์แล้ว
+        if let loc = resizedTableAt { resizedTableAt = nil; adoptDraggedColumnWidths(at: loc) }
     }
 }

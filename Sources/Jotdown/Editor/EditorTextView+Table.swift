@@ -68,6 +68,42 @@ extension EditorTextView {
         scrollRangeToVisible(selectedRange())
     }
 
+    // MARK: - ความกว้างคอลัมน์
+    private func jotTable(in s: NSAttributedString, at loc: Int) -> JotTable? {
+        guard loc < s.length else { return nil }
+        return ((s.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle)?.textBlocks.first as? NSTextTableBlock)?.table as? JotTable
+    }
+
+    /// สร้างตารางใหม่จากโมเดล โดยคงความกว้างคอลัมน์ที่ปรับไว้ (จำนวนคอลัมน์เปลี่ยน = กลับไปกว้างเท่ากัน)
+    private func rebuiltTable(_ m: TableModel, keepingWidthsOf old: NSRange) -> NSAttributedString {
+        let built = MarkdownParser.attributedString(from: m.blocks(), terminated: true)
+        if let p = jotTable(in: storage, at: old.location)?.columnPercents { jotTable(in: built, at: 0)?.setColumnPercents(p) }
+        return built
+    }
+
+    /// NSTextView ลากเส้นแล้วเขียนความกว้างเป็น point ตายตัวลงใน block: แปลงเป็น % เก็บที่ตาราง ให้ตามขนาดหน้าต่าง/ซูมได้
+    func adoptDraggedColumnWidths(at loc: Int) {
+        guard let tr = tableRange(containing: loc), let table = jotTable(in: storage, at: tr.location), let lm = layoutManager else { return }
+        var widths = [CGFloat](repeating: 0, count: table.numberOfColumns)
+        var p = tr.location
+        for c in widths.indices {
+            guard p < NSMaxRange(tr) else { return }
+            let pr = nsString.paragraphRange(for: NSRange(location: p, length: 0))
+            guard let b = (storage.attribute(.paragraphStyle, at: p, effectiveRange: nil) as? NSParagraphStyle)?.textBlocks.first as? NSTextTableBlock else { return }
+            widths[c] = lm.boundsRect(for: b, glyphRange: lm.glyphRange(forCharacterRange: pr, actualCharacterRange: nil)).width
+            p = NSMaxRange(pr)
+        }
+        let total = widths.reduce(0, +)
+        guard total > 0, widths.allSatisfy({ $0 > 0 }) else { return }
+        // NSTextTable คิด % เป็นความกว้างเนื้อหา บวก padding/เส้นขอบ แล้วย่อให้พอดีตาราง: w = (p·W + e)·W/(W + n·e) — แปลงกลับเพื่อให้ได้ตรงที่ลาก
+        let e = 2 * Theme.s(6) + 1
+        let n = CGFloat(widths.count)
+        table.setColumnPercents(widths.map { max(($0 * (total + n * e) / total - e) / total * 100, 1) })
+        lm.invalidateLayout(forCharacterRange: tr, actualCharacterRange: nil)
+        needsDisplay = true
+        scheduleTableLayoutCheck()
+    }
+
     // MARK: - แก้โครงสร้างด้วย TableModel (undo ครั้งเดียว)
     /// `f` แก้โมเดลและคืนเซลล์ที่จะเลือกต่อ (nil = ลบทั้งตาราง)
     func applyTable(_ f: (inout TableModel, Int, Int) -> (Int, Int)?) {
@@ -78,7 +114,7 @@ extension EditorTextView {
             syncTypingAttributes()
             return
         }
-        replaceRange(range, with: MarkdownParser.attributedString(from: m.blocks(), terminated: true), selection: NSRange(location: range.location, length: 0))
+        replaceRange(range, with: rebuiltTable(m, keepingWidthsOf: range), selection: NSRange(location: range.location, length: 0))
         selectCell(row: min(target.0, m.rows.count - 1), col: min(target.1, m.cols - 1), tableStart: range.location, cols: m.cols)
     }
 
@@ -96,7 +132,7 @@ extension EditorTextView {
     func deleteRows(_ rows: ClosedRange<Int>, table tr: NSRange) {
         guard var m = readTable(tr) else { return }
         for r in rows.reversed() { m.deleteRow(r) }
-        replaceRange(tr, with: MarkdownParser.attributedString(from: m.blocks(), terminated: true), selection: NSRange(location: tr.location, length: 0))
+        replaceRange(tr, with: rebuiltTable(m, keepingWidthsOf: tr), selection: NSRange(location: tr.location, length: 0))
         selectCell(row: min(rows.lowerBound, m.rows.count - 1), col: 0, tableStart: tr.location, cols: m.cols)
     }
 

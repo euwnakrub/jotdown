@@ -164,7 +164,7 @@ enum Theme {
         b.setBorderColor(Palette.tableBorder)
         b.setWidth(s(6), type: .absoluteValueType, for: .padding)
         b.verticalAlignment = .topAlignment
-        b.setValue(100 / CGFloat(max(t.numberOfColumns, 1)), type: .percentageValueType, for: .width)
+        b.setValue(t.columnPercent(c), type: .percentageValueType, for: .width)
         if r == 0 { b.backgroundColor = Palette.tableHeader }
         if r == 0 { b.setWidth(s(6), type: .absoluteValueType, for: .margin, edge: .minY) }
         if r == t.rowCount - 1 { b.setWidth(s(10), type: .absoluteValueType, for: .margin, edge: .maxY) }
@@ -304,6 +304,23 @@ final class JotTable: NSTextTable {
     nonisolated(unsafe) static var useFixedLayout = true
     var rowCount = 1
     var styleCache: [String: NSParagraphStyle] = [:]
+    /// ความกว้างคอลัมน์ (%) ที่ผู้ใช้ลากปรับ — nil = เท่ากันทุกคอลัมน์ (อยู่แค่ระหว่างเปิดเอกสาร Markdown เก็บค่านี้ไม่ได้)
+    private(set) var columnPercents: [CGFloat]?
+
+    func columnPercent(_ c: Int) -> CGFloat {
+        if let p = columnPercents, p.indices.contains(c) { return p[c] }
+        return 100 / CGFloat(max(numberOfColumns, 1))
+    }
+
+    /// ตั้งความกว้างแล้วแก้ block ของทุกเซลล์ในแคชให้ตรงกัน (ผู้เรียกต้อง invalidate layout เอง)
+    func setColumnPercents(_ p: [CGFloat]?) {
+        columnPercents = p?.count == numberOfColumns ? p : nil
+        for s in styleCache.values {
+            guard let b = s.textBlocks.first as? NSTextTableBlock else { continue }
+            b.setValue(columnPercent(b.startingColumn), type: .percentageValueType, for: .width)
+        }
+    }
+
     override init() {
         super.init()
         // fixed: ความกว้างคอลัมน์เท่ากันแน่นอน (automatic ทำให้เซลล์ถัดไปถูกวางผิดคอลัมน์เมื่อแถวมีเนื้อหาสูง/โค้ดที่ตัดบรรทัดไม่ได้)
