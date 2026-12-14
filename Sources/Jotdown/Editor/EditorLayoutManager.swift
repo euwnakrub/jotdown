@@ -4,6 +4,8 @@ import AppKit
 /// ข้อความใน storage ไม่มีเครื่องหมายเหล่านี้เลย
 final class EditorLayoutManager: NSLayoutManager {
     static var checkboxSize: CGFloat { Theme.s(14) }
+    /// กำลังวาดลง PDF: ไม่แสดงสัญลักษณ์ของปุ่มที่กดไม่ได้
+    var isExporting = false
 
     private struct Geometry { var first: NSRect; var firstUsed: NSRect; var lastUsed: NSRect; var baseline: CGFloat; var minY: CGFloat; var maxY: CGFloat }
 
@@ -78,7 +80,7 @@ final class EditorLayoutManager: NSLayoutManager {
 
     private func languageLabel(forParagraphAt loc: Int, geo: Geometry) -> (rect: NSRect, text: NSAttributedString)? {
         guard let storage = textStorage, let container = textContainers.first, case .codeBlock(let lang) = storage.blockKind(at: loc) else { return nil }
-        let text = NSAttributedString(string: Self.languageTitle(lang) + " ▾", attributes: [
+        let text = NSAttributedString(string: Self.languageTitle(lang) + (isExporting ? "" : " ▾"), attributes: [
             .font: NSFont.monospacedSystemFont(ofSize: Theme.s(10.5), weight: .regular), .foregroundColor: Palette.secondaryText])
         let w = text.size().width + Self.labelPadding * 2
         let top = geo.minY - 8 - Theme.codeHeaderHeight

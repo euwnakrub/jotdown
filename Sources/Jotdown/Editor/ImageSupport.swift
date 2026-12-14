@@ -183,6 +183,11 @@ final class ImageCell: NSTextAttachmentCell {
         return (url, ImageLoader.shared.state(for: url))
     }
 
+    func isLoading(in view: NSView?) -> Bool {
+        if case .loading = resolve(view).1 { return true }
+        return false
+    }
+
     static let placeholderHeight: CGFloat = 52
 
     private func size(in container: NSTextContainer?, available: CGFloat, view: NSView?) -> NSSize {
@@ -195,6 +200,7 @@ final class ImageCell: NSTextAttachmentCell {
             let w = min(wanted, avail, Theme.columnMaxWidth)
             var h = px.width > 0 ? px.height * w / px.width : px.height
             if let rh = ref.height, let rw = ref.width, rw > 0 { h = CGFloat(rh) * w / CGFloat(rw) }
+            if let cap = (view as? EditorTextView)?.maxAttachmentHeight, h > cap { return NSSize(width: w * cap / h, height: cap) }
             return NSSize(width: w, height: max(1, h))
         default:
             return NSSize(width: min(avail, 360), height: Self.placeholderHeight)
@@ -217,6 +223,7 @@ final class ImageCell: NSTextAttachmentCell {
     override func wantsToTrackMouse() -> Bool { false }
 
     override func draw(withFrame cellFrame: NSRect, in controlView: NSView?, characterIndex charIndex: Int, layoutManager: NSLayoutManager) {
+        let controlView = controlView ?? layoutManager.firstTextView     // วาดลง PDF: ไม่มี view ที่ focus อยู่ ระบบส่ง nil มา
         let selected: Bool = {
             guard let tv = controlView as? NSTextView else { return false }
             let r = tv.selectedRange()

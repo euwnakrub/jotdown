@@ -11,6 +11,8 @@ final class EditorTextView: NSTextView {
     /// ผู้เล่นวิดีโอที่กำลังเล่น (key = attachment ของการ์ด) — สร้างเฉพาะตอนกดเล่น
     var videoPlayers: [ObjectIdentifier: VideoPlayerView] = [:]
     var internalEdit = false
+    /// ความสูงสูงสุดของรูป (ตอน export PDF: ไม่ให้สูงเกินหนึ่งหน้า)
+    var maxAttachmentHeight: CGFloat?
     /// ตารางที่ระบบเพิ่งเปลี่ยน attribute ระหว่างลากเมาส์ (ลากเส้นปรับความกว้างคอลัมน์)
     var resizedTableAt: Int?
     /// ตำแหน่งต้นกล่องโค้ดที่กำลังเลือกภาษา (จากป้ายภาษาหรือเมนูคลิกขวา)

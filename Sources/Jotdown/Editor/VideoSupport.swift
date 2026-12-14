@@ -65,6 +65,12 @@ final class VideoAttachment: NSTextAttachment {
 final class VideoCell: NSTextAttachmentCell {
     static let barHeight: CGFloat = 44
     let ref: VideoRef
+    /// ยังรอภาพปกหรือชื่อวิดีโออยู่
+    var isLoading: Bool {
+        guard let yt = YouTubeLink.parse(ref.url) else { return false }
+        let i = YouTubeMeta.shared.info(for: yt)
+        return i.isLoading || (i.title == nil && !i.metaFailed)
+    }
     init(ref: VideoRef) { self.ref = ref; super.init(textCell: "") }
     required init(coder: NSCoder) { fatalError("init(coder:) not supported") }
 

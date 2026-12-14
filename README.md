@@ -46,6 +46,7 @@
 | **Zoom** | View → Zoom In / Zoom Out / Actual Size (70%–200%, remembered). Only the display changes, never the file |
 | **Copy & paste** | ⌘C keeps headings, lists and formatting when pasting into Notion, Google Docs or Mail. ⇧⌘C (Copy as Markdown) copies plain Markdown text; with nothing selected it copies the whole note |
 | **Text Replacement** | Your macOS Text Replacements (System Settings → Keyboard) work while typing, except inside code |
+| **PDF** | File → Export as PDF… (⇧⌘E) saves the note as a paged PDF with selectable text and clickable links |
 | **Windows** | Multiple windows and tabs, file versions, find (⌘F) |
 | **Quick Look** | Select a `.md` file in Finder and press Space to preview it as it looks in Jotdown |
 | **Updates** | Jotdown checks for a new version once a day and installs it for you after asking. Jotdown → Check for Updates… checks right away |
@@ -103,6 +104,7 @@ Type these at the start of a line and they turn into formatting. Press ⌘Z to u
 | Insert divider | ⌃⌘- |
 | Open link | ⌥↩ |
 | Copy as Markdown | ⇧⌘C |
+| Export as PDF | ⇧⌘E |
 | Indent / Outdent list item | Tab / ⇧Tab |
 | Line break inside a list item | ⇧↩ |
 | Show / hide toolbar | ⌥⌘T |

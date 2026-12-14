@@ -60,6 +60,8 @@ enum MainMenu {
             item("Rename…", #selector(NSDocument.rename(_:))),
             item("Move To…", #selector(NSDocument.move(_:))),
             revert,
+            .separator(),
+            item("Export as PDF…", NSSelectorFromString("jotExportPDF:"), "e", [.command, .shift]),
         ]))
 
         // แก้ไข
