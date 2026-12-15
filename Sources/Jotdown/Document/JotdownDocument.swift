@@ -157,12 +157,28 @@ final class JotdownDocument: NSDocument, NSTextStorageDelegate {
             return
         }
         let data = try data(ofType: typeName)
+        preserveVersionIfNeeded(of: url, replacingWith: data, explicitSave: saveOperation == .saveOperation)
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
         try handle.write(contentsOf: data)
         try handle.truncate(atOffset: UInt64(data.count))
         try handle.synchronize()
         if let w = pendingWritten { syncedMarkdown = w }
+    }
+
+    // MARK: - เวอร์ชันย้อนหลัง (File > Revert To > Browse All Versions…)
+    /// เก็บเวอร์ชันห่างกันอย่างน้อยเท่านี้ระหว่างพิมพ์ต่อเนื่อง (Cmd+S เก็บทันทีเสมอ)
+    static var versionInterval: TimeInterval = 10 * 60
+    private var lastVersionDate: Date?
+
+    /// การเขียนทับไฟล์ตรงๆ ข้ามระบบเก็บเวอร์ชันของ NSDocument จึงเก็บเอง: สำเนาไฟล์บนดิสก์ (ก่อนเขียนทับ) ลง version store ของ macOS
+    /// เก็บเมื่อ: เขียนครั้งแรกหลังเปิดไฟล์, กด Cmd+S, หรือห่างจากครั้งก่อนเกิน versionInterval
+    /// ไม่สำเร็จ (เช่นดิสก์ที่ไม่รองรับ) ก็ข้ามไป ไม่ขัดการบันทึก
+    private func preserveVersionIfNeeded(of url: URL, replacingWith data: Data, explicitSave: Bool) {
+        guard Self.preservesVersions, (try? Data(contentsOf: url)) != data else { return }
+        let now = Date()
+        if !explicitSave, let last = lastVersionDate, now.timeIntervalSince(last) < Self.versionInterval { return }
+        if (try? NSFileVersion.addOfItem(at: url, withContentsOf: url, options: [])) != nil { lastVersionDate = now }
     }
 
     override func write(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,

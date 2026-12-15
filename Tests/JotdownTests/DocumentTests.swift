@@ -123,3 +123,37 @@ func waitFor(_ timeout: TimeInterval = 5, _ cond: () -> Bool) {
         #expect(f?.fontName == Theme.font(for: .heading(1)).fontName)
     }
 }
+
+@MainActor @Suite(.serialized) struct VersionTests {
+    private func setText(_ doc: JotdownDocument, _ text: String) {
+        doc.textStorage.replaceCharacters(in: NSRange(location: 0, length: doc.textStorage.length),
+                                          with: NSAttributedString(string: text, attributes: Theme.attributes(for: .paragraph)))
+    }
+    private func save(_ doc: JotdownDocument) {
+        var done = false
+        doc.saveNow { _ in done = true }
+        waitFor { done }
+    }
+    private func versions(_ url: URL) -> [String] {
+        (NSFileVersion.otherVersionsOfItem(at: url) ?? []).compactMap { try? String(contentsOf: $0.url, encoding: .utf8) }
+    }
+
+    @Test func autosaveKeepsOldVersionOncePerInterval() throws {
+        _ = NSApplication.shared
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("v.md")
+        try "ฉบับแรก\n".write(to: url, atomically: true, encoding: .utf8)
+        let doc = try JotdownDocument(contentsOf: url, ofType: JotTypes.markdown)
+        defer { try? NSFileVersion.removeOtherVersionsOfItem(at: url) }
+
+        setText(doc, "ฉบับสอง"); save(doc)
+        setText(doc, "ฉบับสาม"); save(doc)      // ยังไม่ครบช่วงเวลา: ไม่เก็บเพิ่ม
+        #expect(versions(url) == ["ฉบับแรก\n"])
+
+        JotdownDocument.versionInterval = 0
+        defer { JotdownDocument.versionInterval = 10 * 60 }
+        setText(doc, "ฉบับสี่"); save(doc)
+        #expect(Set(versions(url)) == ["ฉบับแรก\n", "ฉบับสาม\n"])
+        #expect(try String(contentsOf: url, encoding: .utf8) == "ฉบับสี่\n")
+    }
+}
