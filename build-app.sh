@@ -167,4 +167,6 @@ if [ "${SKIP_ZIP:-0}" != 1 ]; then
   ditto -c -k --keepParent "$APP" "$ZIP"
   ls -lh "$ZIP"
 fi
+# ไม่ให้ตัวที่ build ไปโผล่ซ้ำใน Open With/Launchpad หรือแย่ง Quick Look กับตัวใน /Applications
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" 2>/dev/null || true
 echo "== เสร็จ: $APP"
